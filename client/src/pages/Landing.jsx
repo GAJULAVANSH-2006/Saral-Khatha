@@ -65,7 +65,7 @@ export default function Landing() {
             Accounting that<br /><em>actually makes sense</em>
           </h1>
           <p className="l-hero-sub">
-            Saral Khatha gives you cash flow, profits, customer insights, and invoicing — all in one clean dashboard. No jargon. No CA needed to get started.
+            Saral Khatha gives you cash flow, profits, customer insights, and invoicing — all in one clean dashboard.
           </p>
           <div className="l-actions">
             <Link to="/register" className="btn btn-primary btn-lg">Get started free</Link>
