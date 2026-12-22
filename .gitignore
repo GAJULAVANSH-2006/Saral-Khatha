@@ -11,6 +11,7 @@ server/uploads/
 # Environment variables & secrets
 .env
 server/.env
+server/.env.example
 *.env.local
 
 # Logs
