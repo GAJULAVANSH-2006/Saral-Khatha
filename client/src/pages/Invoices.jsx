@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../api/client';
+import OcrDropzone from '../components/OcrDropzone';
 
 const STATUSES = ['all','draft','sent','paid','overdue','cancelled'];
 const fmt = (n) => `₹${Number(n||0).toLocaleString('en-IN')}`;
@@ -14,6 +15,30 @@ function InvoiceModal({ invoice, customers, onClose, onSave }) {
     status: invoice.status,
   } : blank);
   const [saving, setSaving] = useState(false);
+  const [ocrParty, setOcrParty] = useState('');
+
+  const handleOcr = (data) => {
+    const inv = data.parsed?.invoice;
+    if (!inv) return;
+    let matchedId = '';
+    if (inv.customerName) {
+      const needle = inv.customerName.toLowerCase();
+      const match = customers.find(
+        (c) => c.name.toLowerCase().includes(needle) || needle.includes(c.name.toLowerCase())
+      );
+      matchedId = match?._id || '';
+      setOcrParty(matchedId ? '' : inv.customerName);
+    } else {
+      setOcrParty('');
+    }
+    setForm(f => ({
+      ...f,
+      customer: matchedId || f.customer,
+      dueDate: inv.dueDate || f.dueDate,
+      lineItems: inv.lineItems?.length ? inv.lineItems : f.lineItems,
+      notes: inv.notes || f.notes,
+    }));
+  };
 
   const setLine = (i, field, val) => {
     setForm(f => { const li = [...f.lineItems]; li[i] = {...li[i], [field]: field==='qty'||field==='rate'||field==='gstRate' ? Number(val) : val }; return {...f, lineItems: li}; });
@@ -42,6 +67,13 @@ function InvoiceModal({ invoice, customers, onClose, onSave }) {
         </div>
         <form onSubmit={submit}>
           <div className="modal-body" style={{display:'flex',flexDirection:'column',gap:16}}>
+            <OcrDropzone
+              target="invoice"
+              compact
+              title="Auto-fill from invoice image or PDF"
+              subtitle="Extracts line items, GST rate, due date, and notes"
+              onExtracted={handleOcr}
+            />
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
               <div className="form-group">
                 <label className="form-label">Customer *</label>
@@ -49,6 +81,11 @@ function InvoiceModal({ invoice, customers, onClose, onSave }) {
                   <option value="">Select customer</option>
                   {customers.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
                 </select>
+                {ocrParty && !form.customer && (
+                  <span style={{fontSize:'0.76rem', color:'var(--ink-400)'}}>
+                    Detected: <strong>{ocrParty}</strong> (select matching customer)
+                  </span>
+                )}
               </div>
               <div className="form-group">
                 <label className="form-label">Due date</label>

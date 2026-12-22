@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../api/client';
+import OcrDropzone from '../components/OcrDropzone';
 
 const CATEGORIES = ['Invoice Payment','Expense','Salary','Tax','Loan','Owner Withdrawal','Other'];
 const MODES = ['Cash','UPI','Bank Transfer','Card','Cheque'];
@@ -9,6 +10,20 @@ function TxnModal({ onClose, onSave }) {
   const [form, setForm] = useState({ type:'credit', category:'Invoice Payment', description:'', amount:'', paymentMode:'UPI', date: new Date().toISOString().slice(0,10) });
   const [saving, setSaving] = useState(false);
   const set = (e) => setForm(f=>({...f,[e.target.name]:e.target.value}));
+
+  const handleOcr = (data) => {
+    const txn = data.parsed?.transaction;
+    if (!txn) return;
+    setForm(f => ({
+      ...f,
+      type: txn.type === 'credit' || txn.type === 'debit' ? txn.type : f.type,
+      category: CATEGORIES.includes(txn.category) ? txn.category : f.category,
+      description: txn.description || f.description,
+      amount: txn.amount !== '' && txn.amount !== undefined ? txn.amount : f.amount,
+      paymentMode: MODES.includes(txn.paymentMode) ? txn.paymentMode : f.paymentMode,
+      date: txn.date || f.date,
+    }));
+  };
 
   const submit = async (e) => {
     e.preventDefault(); setSaving(true);
@@ -25,6 +40,13 @@ function TxnModal({ onClose, onSave }) {
         </div>
         <form onSubmit={submit}>
           <div className="modal-body" style={{display:'flex',flexDirection:'column',gap:16}}>
+            <OcrDropzone
+              target="transaction"
+              compact
+              title="Auto-fill from payment slip or PDF"
+              subtitle="Upload a UPI screenshot, receipt, or PDF"
+              onExtracted={handleOcr}
+            />
             <div style={{display:'flex',gap:8}}>
               {['credit','debit'].map(t=>(
                 <button key={t} type="button" className={`btn ${form.type===t?'btn-primary':'btn-ghost'}`} style={{flex:1}}

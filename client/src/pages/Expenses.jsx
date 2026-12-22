@@ -1,20 +1,38 @@
 import { useEffect, useState, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import api from '../api/client';
+import OcrDropzone from '../components/OcrDropzone';
 
 const CATEGORIES = ['Rent','Staff','Utilities','Marketing','Logistics','Raw Material','Miscellaneous'];
 const PAYMENT_MODES = ['Cash','UPI','Bank Transfer','Card','Cheque'];
 const fmt = (n) => `₹${Number(n||0).toLocaleString('en-IN')}`;
 const COLORS = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#dc2626','#6b7280'];
+const API_ORIGIN = (api.defaults.baseURL || '').replace(/\/api\/?$/, '');
 
 function ExpenseModal({ expense, onClose, onSave }) {
-  const blank = { category:'Rent', description:'', amount:'', vendor:'', paymentMode:'UPI', date:new Date().toISOString().slice(0,10) };
+  const blank = { category:'Rent', description:'', amount:'', vendor:'', paymentMode:'UPI', date:new Date().toISOString().slice(0,10), receipt:'' };
   const [form, setForm] = useState(expense ? {
     category: expense.category, description: expense.description, amount: expense.amount,
     vendor: expense.vendor||'', paymentMode: expense.paymentMode, date: expense.date.slice(0,10),
+    receipt: expense.receipt||'',
   } : blank);
   const [saving, setSaving] = useState(false);
   const set = (e) => setForm(f => ({...f, [e.target.name]: e.target.value}));
+
+  const handleOcr = (data) => {
+    const exp = data.parsed?.expense;
+    if (!exp) return;
+    setForm(f => ({
+      ...f,
+      category: CATEGORIES.includes(exp.category) ? exp.category : f.category,
+      description: exp.description || f.description,
+      amount: exp.amount !== '' && exp.amount !== undefined ? exp.amount : f.amount,
+      vendor: exp.vendor || f.vendor,
+      paymentMode: PAYMENT_MODES.includes(exp.paymentMode) ? exp.paymentMode : f.paymentMode,
+      date: exp.date || f.date,
+      receipt: data.receiptUrl || f.receipt,
+    }));
+  };
 
   const submit = async (e) => {
     e.preventDefault(); setSaving(true);
@@ -34,6 +52,13 @@ function ExpenseModal({ expense, onClose, onSave }) {
         </div>
         <form onSubmit={submit}>
           <div className="modal-body" style={{display:'flex',flexDirection:'column',gap:16}}>
+            <OcrDropzone
+              target="expense"
+              compact
+              title="Auto-fill from receipt or PDF"
+              subtitle="Upload a bill image or PDF to extract details"
+              onExtracted={handleOcr}
+            />
             <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:14}}>
               <div className="form-group">
                 <label className="form-label">Category *</label>
@@ -53,7 +78,7 @@ function ExpenseModal({ expense, onClose, onSave }) {
             <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:14}}>
               <div className="form-group">
                 <label className="form-label">Amount (₹) *</label>
-                <input className="input" type="number" name="amount" value={form.amount} onChange={set} placeholder="0" required min={0}/>
+                <input className="input" type="number" step="0.01" name="amount" value={form.amount} onChange={set} placeholder="0" required min={0}/>
               </div>
               <div className="form-group">
                 <label className="form-label">Payment mode</label>
@@ -148,7 +173,9 @@ export default function Expenses() {
                     <tr key={exp._id}>
                       <td>{new Date(exp.date).toLocaleDateString('en-IN')}</td>
                       <td><span className="badge badge-draft">{exp.category}</span></td>
-                      <td>{exp.description}</td>
+                      <td>{exp.description}{exp.receipt && (
+                        <> <a href={`${API_ORIGIN}${exp.receipt}`} target="_blank" rel="noreferrer" className="badge badge-sent" style={{marginLeft:6}}>Receipt</a></>
+                      )}</td>
                       <td>{exp.vendor||'—'}</td>
                       <td>{exp.paymentMode}</td>
                       <td><strong>{fmt(exp.amount)}</strong></td>

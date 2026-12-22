@@ -9,6 +9,7 @@ import Invoices from './pages/Invoices';
 import Expenses from './pages/Expenses';
 import Customers from './pages/Customers';
 import Transactions from './pages/Transactions';
+import ScanBill from './pages/ScanBill';
 import Settings from './pages/Settings';
 import './index.css';
 
@@ -36,6 +37,7 @@ export default function App() {
             <Route path="expenses" element={<Expenses />} />
             <Route path="customers" element={<Customers />} />
             <Route path="transactions" element={<Transactions />} />
+            <Route path="scan" element={<ScanBill />} />
             <Route path="settings" element={<Settings />} />
           </Route>
         </Routes>
