@@ -1,28 +1,18 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
+const config = require('./config/env');
+const apiRoutes = require('./routes');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(config.uploadsDir));
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ success: true, status: 'ok' });
-});
-
-// Routes
-app.use('/api/auth', require('../routes/auth'));
-app.use('/api/dashboard', require('../routes/dashboard'));
-app.use('/api/invoices', require('../routes/invoices'));
-app.use('/api/expenses', require('../routes/expenses'));
-app.use('/api/customers', require('../routes/customers'));
-app.use('/api/transactions', require('../routes/transactions'));
-app.use('/api/custom-fields', require('../routes/customFields'));
-app.use('/api/ocr', require('../routes/ocr'));
+// API Routes
+app.use('/api', apiRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -30,6 +20,6 @@ app.use((req, res) => {
 });
 
 // Error handler
-app.use(require('../middleware/errorHandler'));
+app.use(errorHandler);
 
 module.exports = app;
